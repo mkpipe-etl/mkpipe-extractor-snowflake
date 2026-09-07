@@ -110,6 +110,7 @@ class SnowflakeExtractor(BaseExtractor, variant='snowflake'):
         is_multi = table.is_multi_iterate_column
 
         if table.replication_method.value == 'incremental' and table.iterate_column:
+
             if has_static_bounds:
                 col_conditions = []
                 for col in columns:
@@ -155,25 +156,26 @@ class SnowflakeExtractor(BaseExtractor, variant='snowflake'):
                 sql = f'SELECT * FROM {table.name} {filter_clause}'
 
             dbtable = f'({sql}) q'
-            df = self._build_reader(spark, dbtable)
+            last_point_value = None
 
-            if not df.take(1):
+            # Resolve watermark + empty check with a single source-side
+            # MAX query (same filter as the data read) instead of Spark-side
+            # take/agg over the full delta.
+            max_cols = ', '.join(f'MAX({c}) AS _mk_m{i}' for i, c in enumerate(columns))
+            wm_dbtable = f'(SELECT {max_cols} FROM {dbtable} _mk_src) _mk_wm'
+            row = self._build_reader(spark, wm_dbtable).first()
+            values = [row[f'_MK_M{i}'] for i in range(len(columns))] if row is not None else []
+            values = [v for v in values if v is not None]
+            if not values:
                 if write_mode == 'overwrite':
                     logger.info({'table': table.target_name, 'status': 'empty_source_initial_load'})
-                    return ExtractResult(df=df, write_mode=write_mode)
-                logger.info({'table': table.target_name, 'status': 'no_new_data'})
-                return ExtractResult(df=None, write_mode=write_mode)
-
-            from pyspark.sql import functions as F
-
-            if is_multi:
-                max_expr = F.greatest(*[F.max(F.col(c)) for c in columns])
-                row = df.select(max_expr.alias('max_val')).first()
+                else:
+                    logger.info({'table': table.target_name, 'status': 'no_new_data'})
+                    return ExtractResult(df=None, write_mode=write_mode)
             else:
-                row = df.agg(F.max(columns[0]).alias('max_val')).first()
-            last_point_value = (
-                str(row['max_val']) if row and row['max_val'] is not None else None
-            )
+                last_point_value = str(max(values))
+
+            df = self._build_reader(spark, dbtable)
         else:
             write_mode = 'overwrite'
             if custom_query:
