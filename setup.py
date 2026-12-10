@@ -2,10 +2,10 @@ from setuptools import setup, find_packages
 
 setup(
     name='mkpipe-extractor-snowflake',
-    version='0.13.2',
+    version='0.13.3',
     license='Apache License 2.0',
     packages=find_packages(exclude=['tests', 'scripts', 'deploy', 'install_jars.py']),
-    install_requires=['mkpipe>=0.36.1', 'cryptography'],
+    install_requires=['mkpipe>=0.36.2', 'cryptography'],
     include_package_data=True,
     entry_points={
         'mkpipe.extractors': [

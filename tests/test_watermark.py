@@ -50,7 +50,7 @@ def test_incremental_watermark_query_then_data_query():
     result, dbtables = _run({'_MK_M0': '2026-01-01', '_MK_M1': '2026-01-02'}, '2025-12-31')
     wm, data = dbtables
     assert wm.startswith('(SELECT MAX(CREATED_AT) AS _mk_m0, MAX(UPDATED_AT) AS _mk_m1 FROM ')
-    assert "UPDATED_AT >= '2025-12-31 00:00:00.000000+00'" in wm
+    assert "UPDATED_AT >= TO_TIMESTAMP_TZ('2025-12-31 00:00:00.000000+00')" in wm
     assert wm.endswith(') _mk_wm')
     assert data == wm.removeprefix('(SELECT MAX(CREATED_AT) AS _mk_m0, MAX(UPDATED_AT) AS _mk_m1 FROM ').removesuffix(') _mk_wm')
     assert '_mk_m' not in data and data.startswith('(SELECT * FROM DB.PUBLIC.EVENTS WHERE')
@@ -90,7 +90,7 @@ def test_legacy_naive_last_point_is_normalized_in_filter():
         '2025-12-31',
     )
 
-    assert "UPDATED_AT >= '2025-12-31 00:00:00.000000+00'" in dbtables[0]
+    assert "UPDATED_AT >= TO_TIMESTAMP_TZ('2025-12-31 00:00:00.000000+00')" in dbtables[0]
 
 
 def test_naive_tz_mode_keeps_naive_watermark():
