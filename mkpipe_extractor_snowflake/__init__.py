@@ -92,6 +92,10 @@ class SnowflakeExtractor(BaseExtractor, variant='snowflake'):
                 return f.read()
         return None
 
+    def detect_tz_aware(self, table, spark):
+        """Snowflake TIMESTAMP_LTZ is an instant; NTZ users set iterate_column_tz='naive'."""
+        return table.iterate_column_type == 'datetime'
+
     def extract(
         self, table: TableConfig, spark, last_point: Optional[str] = None
     ) -> ExtractResult:
@@ -133,6 +137,7 @@ class SnowflakeExtractor(BaseExtractor, variant='snowflake'):
                 write_mode = 'append'
             elif last_point:
                 write_mode = 'append'
+                last_point = self.normalize_watermark(last_point, table, spark)
                 if is_multi:
                     or_parts = []
                     for col in columns:
@@ -173,7 +178,7 @@ class SnowflakeExtractor(BaseExtractor, variant='snowflake'):
                     logger.info({'table': table.target_name, 'status': 'no_new_data'})
                     return ExtractResult(df=None, write_mode=write_mode)
             else:
-                last_point_value = str(max(values))
+                last_point_value = self.format_watermark(max(values), table, spark)
 
             df = self._build_reader(spark, dbtable)
         else:
