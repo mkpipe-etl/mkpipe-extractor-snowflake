@@ -167,7 +167,7 @@ class SnowflakeExtractor(BaseExtractor, variant='snowflake'):
             # MAX query (same filter as the data read) instead of Spark-side
             # take/agg over the full delta.
             max_cols = ', '.join(f'MAX({c}) AS _mk_m{i}' for i, c in enumerate(columns))
-            wm_dbtable = f'(SELECT {max_cols} FROM {dbtable} _mk_src) _mk_wm'
+            wm_dbtable = f'(SELECT {max_cols} FROM {dbtable}) _mk_wm'
             row = self._build_reader(spark, wm_dbtable).first()
             values = [row[f'_MK_M{i}'] for i in range(len(columns))] if row is not None else []
             values = [v for v in values if v is not None]

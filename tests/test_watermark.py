@@ -51,8 +51,8 @@ def test_incremental_watermark_query_then_data_query():
     wm, data = dbtables
     assert wm.startswith('(SELECT MAX(CREATED_AT) AS _mk_m0, MAX(UPDATED_AT) AS _mk_m1 FROM ')
     assert "UPDATED_AT >= '2025-12-31 00:00:00.000000+00'" in wm
-    assert wm.endswith(' _mk_src) _mk_wm')
-    assert data == wm.removeprefix('(SELECT MAX(CREATED_AT) AS _mk_m0, MAX(UPDATED_AT) AS _mk_m1 FROM ').removesuffix(' _mk_src) _mk_wm')
+    assert wm.endswith(') _mk_wm')
+    assert data == wm.removeprefix('(SELECT MAX(CREATED_AT) AS _mk_m0, MAX(UPDATED_AT) AS _mk_m1 FROM ').removesuffix(') _mk_wm')
     assert '_mk_m' not in data and data.startswith('(SELECT * FROM DB.PUBLIC.EVENTS WHERE')
     assert result.write_mode == 'append'
     assert result.last_point_value == '2026-01-02'
