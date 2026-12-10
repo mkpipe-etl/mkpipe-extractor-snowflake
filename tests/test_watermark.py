@@ -49,10 +49,10 @@ def _run(row, last_point, table=None):
 def test_incremental_watermark_query_then_data_query():
     result, dbtables = _run({'_MK_M0': '2026-01-01', '_MK_M1': '2026-01-02'}, '2025-12-31')
     wm, data = dbtables
-    assert wm.startswith('(SELECT MAX(CREATED_AT) AS _mk_m0, MAX(UPDATED_AT) AS _mk_m1 FROM ')
+    assert wm.startswith('(SELECT MAX(DATE_PART(EPOCH_MICROSECOND, CREATED_AT)) AS _mk_m0, MAX(DATE_PART(EPOCH_MICROSECOND, UPDATED_AT)) AS _mk_m1 FROM ')
     assert "UPDATED_AT >= TO_TIMESTAMP_TZ('2025-12-31 00:00:00.000000+00')" in wm
     assert wm.endswith(') _mk_wm')
-    assert data == wm.removeprefix('(SELECT MAX(CREATED_AT) AS _mk_m0, MAX(UPDATED_AT) AS _mk_m1 FROM ').removesuffix(') _mk_wm')
+    assert data == wm.removeprefix('(SELECT MAX(DATE_PART(EPOCH_MICROSECOND, CREATED_AT)) AS _mk_m0, MAX(DATE_PART(EPOCH_MICROSECOND, UPDATED_AT)) AS _mk_m1 FROM ').removesuffix(') _mk_wm')
     assert '_mk_m' not in data and data.startswith('(SELECT * FROM DB.PUBLIC.EVENTS WHERE')
     assert result.write_mode == 'append'
     assert result.last_point_value == '2026-01-02'
@@ -73,11 +73,10 @@ def test_empty_first_run_still_reads_data():
     assert len(dbtables) == 2
 
 
-def test_datetime_watermark_is_utc_with_offset():
-    from datetime import datetime
-
+def test_epoch_watermark_is_utc_with_offset():
+    # 2026-01-02T00:00:00Z in epoch microseconds
     result, _ = _run(
-        {'_MK_M0': datetime(2026, 1, 1), '_MK_M1': datetime(2026, 1, 2)},
+        {'_MK_M0': 1767225600000000, '_MK_M1': 1767312000000000},
         None,
     )
 
